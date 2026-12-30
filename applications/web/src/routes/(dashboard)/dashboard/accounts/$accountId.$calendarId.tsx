@@ -116,7 +116,7 @@ const SYNC_SETTINGS: SyncSetting[] = [
 /* An ICS link names no owner, so none of its events carries the owner's answer. */
 const RESPONSE_STATUS_SETTING: SyncSetting = {
   field: "showResponseStatus",
-  label: "Show Response Status",
+  label: "Sync Response Status",
   matchesField: true,
 };
 

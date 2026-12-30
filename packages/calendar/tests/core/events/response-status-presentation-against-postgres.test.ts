@@ -139,8 +139,8 @@ describe.skipIf(!administrativeUrl)("the owner's response status on copied event
   };
 
   const readShown = async (world: World) => {
-    const { availability, summary } = await readCopy(world);
-    return { availability, summary };
+    const { availability, isTentative, summary } = await readCopy(world);
+    return { availability, isTentative: isTentative ?? false, summary };
   };
 
   beforeAll(async () => {
@@ -170,35 +170,35 @@ describe.skipIf(!administrativeUrl)("the owner's response status on copied event
   it("leaves copies as they were for a calendar that has not turned the setting on", async () => {
     const world = await seedWorld({}, "declined");
 
-    expect(await readShown(world)).toEqual({ availability: "busy", summary: "Planning" });
+    expect(await readShown(world)).toEqual({ availability: "busy", isTentative: false, summary: "Planning" });
   });
 
   it("is off for a calendar created with the source defaults", async () => {
     const world = await seedWorld(applySourceSyncDefaults({ excludeEventName: false }), "needsAction");
 
-    expect(await readShown(world)).toEqual({ availability: "busy", summary: "Planning" });
+    expect(await readShown(world)).toEqual({ availability: "busy", isTentative: false, summary: "Planning" });
   });
 
   it.each([
-    ["needsAction", { availability: "busy", summary: "Not responded: Planning" }],
-    ["tentative", { availability: "busy", summary: "Tentative: Planning" }],
-    ["declined", { availability: "free", summary: "Declined: Planning" }],
-    ["accepted", { availability: "busy", summary: "Planning" }],
-    [null, { availability: "busy", summary: "Planning" }],
+    ["needsAction", { availability: "busy", isTentative: true, summary: "Planning" }],
+    ["tentative", { availability: "busy", isTentative: true, summary: "Planning" }],
+    ["declined", { availability: "free", isTentative: false, summary: "Planning" }],
+    ["accepted", { availability: "busy", isTentative: false, summary: "Planning" }],
+    [null, { availability: "busy", isTentative: false, summary: "Planning" }],
   ])("shows a %s answer once the setting is on", async (status, expected) => {
     const world = await seedWorld({ showResponseStatus: true }, status);
 
     expect(await readShown(world)).toEqual(expected);
   });
 
-  it("labels a busy block whose event name is hidden", async () => {
+  it("leaves a busy block's template title as it is", async () => {
     const world = await seedWorld({
       customEventName: "{{calendar_name}}",
       excludeEventName: true,
       showResponseStatus: true,
     }, "declined");
 
-    expect(await readShown(world)).toEqual({ availability: "free", summary: "Declined: Work" });
+    expect(await readShown(world)).toEqual({ availability: "free", isTentative: false, summary: "Work" });
   });
 
   it("follows a destination's override over the source calendar's setting", async () => {
@@ -217,8 +217,8 @@ describe.skipIf(!administrativeUrl)("the owner's response status on copied event
     const shown = await readCopy(shownOnlyHere);
     const hidden = await readCopy(hiddenOnlyHere);
 
-    expect(shown.summary).toBe("Not responded: Planning");
-    expect(hidden.summary).toBe("Planning");
+    expect(shown.isTentative).toBe(true);
+    expect(hidden.isTentative).toBeUndefined();
   });
 
   it("rewrites the copy when the owner answers, and not when nothing changed", async () => {
@@ -248,8 +248,8 @@ describe.skipIf(!administrativeUrl)("the owner's response status on copied event
   });
 
   describe("through a chain of calendars", () => {
-    const seedChain = async (firstHopShows: boolean, secondHopShows: boolean) => {
-      const world = await seedWorld({ showResponseStatus: firstHopShows }, "declined");
+    const seedChain = async (firstHopShows: boolean, secondHopShows: boolean, status = "declined") => {
+      const world = await seedWorld({ showResponseStatus: firstHopShows }, status);
       const relayed = await insertCalendar(world, "Family", { capabilities: ["pull", "push"] });
       await db()
         .update(calendarsTable)
@@ -268,25 +268,27 @@ describe.skipIf(!administrativeUrl)("the owner's response status on copied event
       if (!event) {
         throw new Error("The relayed event was not read");
       }
-      return { availability: event.availability, summary: event.summary };
+      return { availability: event.availability, isTentative: event.isTentative ?? false, summary: event.summary };
     };
 
-    it("carries the first hop's label and free time, labelled once", async () => {
+    it("carries the free time the first hop gave a declined meeting", async () => {
       const relayed = await seedChain(true, true);
 
-      expect(await readRelayed(relayed)).toEqual({ availability: "free", summary: "Declined: Planning" });
+      expect(await readRelayed(relayed)).toEqual({ availability: "free", isTentative: false, summary: "Planning" });
     });
 
-    it("carries the first hop's label even where the next hop has the setting off", async () => {
-      const relayed = await seedChain(true, false);
+    it("carries the tentative state even where the next hop has the setting off", async () => {
+      const relayed = await seedChain(true, false, "needsAction");
 
-      expect(await readRelayed(relayed)).toEqual({ availability: "free", summary: "Declined: Planning" });
+      expect(await readRelayed(relayed)).toEqual({ availability: "busy", isTentative: true, summary: "Planning" });
     });
 
     it("shows no answer that the first hop's copy did not carry", async () => {
-      const relayed = await seedChain(false, true);
+      const declined = await seedChain(false, true);
+      const unanswered = await seedChain(false, true, "needsAction");
 
-      expect(await readRelayed(relayed)).toEqual({ availability: "busy", summary: "Planning" });
+      expect(await readRelayed(declined)).toEqual({ availability: "busy", isTentative: false, summary: "Planning" });
+      expect(await readRelayed(unanswered)).toEqual({ availability: "busy", isTentative: false, summary: "Planning" });
     });
   });
 });

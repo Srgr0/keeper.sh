@@ -23,6 +23,7 @@ const SOURCE_RULES: Rules = {
   excludeOutOfOffice: false,
   excludeTitleKeywords: [],
   markEventsAsPrivate: false,
+  showResponseStatus: false,
 };
 
 const INITIAL: MappingSyncRules = {

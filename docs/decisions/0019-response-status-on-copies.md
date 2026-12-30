@@ -11,7 +11,7 @@ A copy said nothing about whether its owner was going. An invitation never answe
 ## Decision drivers
 
 1. Keeper writes its copies as its own events. A copy must never carry attendees: on Google, Outlook and CalDAV servers that schedule implicitly, an attendee on a write is an invitation sent.
-2. The answer must survive every destination, including a busy block whose title is a template.
+2. The answer is written into a field the destination already has for it, never into the title or other text.
 3. Nothing an existing calendar syncs changes until its owner turns the setting on.
 4. Read the owner's answer from the field each provider documents for it.
 
@@ -37,25 +37,25 @@ A copy said nothing about whether its owner was going. An invitation never answe
 - The account's addresses cost two Depth 0 PROPFINDs (`current-user-principal` on the calendar, then `calendar-user-address-set` on the principal). They are asked only when the fetched calendar holds an event with attendees, and kept in Redis for the calendar-list TTL (`caldav:calendar-user-addresses:<accountId>`), an empty answer included.
 - Addresses compare without `mailto:` and case.
 
-### Showing it on a copy
+### Writing it on a copy
 
-One setting, Show Response Status (`showResponseStatus`), per source calendar with a per-destination override, off by default for every calendar, new and existing. With it on:
+One setting, Sync Response Status (`showResponseStatus`), per source calendar with a per-destination override, off by default for every calendar, new and existing. With it on, the copy's title and text stay as they are, and the answer is written into the event's own state:
 
-| Answer | Copy title | Copy availability |
-|---|---|---|
-| Not answered | `Not responded: <title>` | as the source |
-| Tentative | `Tentative: <title>` | as the source |
-| Declined | `Declined: <title>` | free |
-| Accepted, or no invitation | unchanged | as the source |
+| Answer | Copy | Google | Outlook | CalDAV |
+|---|---|---|---|---|
+| Not answered, or tentative | tentative | `status: "tentative"` [G1] | `showAs: "tentative"` [M3] | `STATUS:TENTATIVE` [R3] |
+| Declined | free | `transparency: "transparent"` | `showAs: "free"` | `TRANSP:TRANSPARENT` |
+| Accepted, or no invitation | as the source | unchanged | unchanged | unchanged |
 
-- The label goes on after the title is chosen, so a busy block reads `Declined: Work`. A title that already opens with the label keeps it as it is.
-- A declined meeting is copied as free because it does not take the owner's time, and free is the one availability every destination writes (Google `transparency`, Graph `showAs`, CalDAV `TRANSP`).
-- Nothing else of the invitation reaches the copy: no attendee, organiser or `PARTSTAT`, on any destination.
-- Labels and availability are part of the copy's summary and availability, which the content hash already covers, so a copy is rewritten once when the answer changes and not again.
+- An unanswered invitation and a tentative one become the same state: each destination has one tentative state, and Outlook itself books an unanswered invitation as tentative.
+- A declined meeting is copied as free because it does not take the owner's time, and free is the one availability every destination writes.
+- Destinations show the state their own way. Outlook draws tentative time hatched. Google stores `status` but documents no rendering for it, so a Google copy may look the same as a confirmed one in Google's own apps. CalDAV clients differ; free-busy reports it as `BUSY-TENTATIVE` [R4].
+- Nothing else of the invitation reaches the copy: no attendee, organiser or `PARTSTAT`, on any destination. Google's documented way to show an RSVP is an attendee copy with a foreign organiser [G2], which would put the organiser's address on the copy and send any answer given on it to them, so it is not used.
+- The tentative state is appended to the content hash only when set, so a firm copy keeps the hash already stored, and a copy is rewritten once when the answer changes and not again. Graph reads `tentative` back as busy, so a tentative copy compares equal to the busy one it was written as.
 
 ### Chains
 
-A hop reads the copy the previous hop wrote, and that copy answers no invitation. The answer is applied only where the source event is presented to its first destination, and travels on as the title and availability it gave the copy: labelled once however many hops share it, kept where a later hop has the setting off, and absent where the first hop did not show it.
+A hop reads the copy the previous hop wrote, and that copy answers no invitation. The answer is applied only where the source event is presented to its first destination, and travels on as the tentative state and availability it gave the copy: kept where a later hop has the setting off, and absent where the first hop did not write it.
 
 ## Not covered
 
@@ -63,19 +63,22 @@ A hop reads the copy the previous hop wrote, and that copy answers no invitation
 - Keeper's own iCal feed, which has its own settings.
 - Events created through Keeper's API (`user_events`).
 - Answers already stored before this change: Google and Outlook fill `responseStatus` for an unchanged event at the next full read (the weekly sync token refresh), and immediately for any event whose answer changes. CalDAV re-reads every event on every pull.
-- Labels are English, like the rest of the interface.
 - A filter that leaves declined or unanswered invitations out of a destination. The stored answer makes one a small addition.
 
 ## Risks
 
-- Graph's `none` is not documented as an unanswered invitation, and community reports show it on some attendee copies. Such an event shows no label.
-- A CalDAV server that lists no calendar user address, for an account whose username is not the invited address, shows no label.
+- Graph's `none` is not documented as an unanswered invitation, and community reports show it on some attendee copies. Such an event is copied as firm.
+- A CalDAV server that lists no calendar user address, for an account whose username is not the invited address, copies its invitations as firm.
 - The fixtures under `packages/calendar/tests/fixtures/response-status` are modelled on the documented payloads, not recorded from live accounts. The CalDAV paths were also run against Radicale (username is the invited address) and Xandikos (the invited address only in `calendar-user-address-set`).
 
 ## Sources
 
 - [G1] Google Calendar API, Events resource: https://developers.google.com/workspace/calendar/api/v3/reference/events
+- [G2] Google Calendar API, invite users to an event: https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events
 - [M1] Microsoft Graph, responseStatus resource type: https://learn.microsoft.com/en-us/graph/api/resources/responsestatus?view=graph-rest-1.0
 - [M2] Microsoft Graph, list events and event delta: https://learn.microsoft.com/en-us/graph/api/user-list-events?view=graph-rest-1.0 and https://learn.microsoft.com/en-us/graph/api/event-delta?view=graph-rest-1.0
+- [M3] Microsoft Graph, event resource (`showAs`): https://learn.microsoft.com/en-us/graph/api/resources/event?view=graph-rest-1.0
 - [R1] RFC 5545 §3.2.12, Participation Status: https://www.rfc-editor.org/rfc/rfc5545#section-3.2.12
 - [R2] RFC 6638 §2.4.1, CALDAV:calendar-user-address-set: https://www.rfc-editor.org/rfc/rfc6638#section-2.4.1
+- [R3] RFC 5545 §3.8.1.11, Status: https://www.rfc-editor.org/rfc/rfc5545#section-3.8.1.11
+- [R4] RFC 4791 §7.10, CALDAV:free-busy-query: https://www.rfc-editor.org/rfc/rfc4791#section-7.10

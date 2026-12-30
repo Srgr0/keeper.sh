@@ -90,6 +90,7 @@ const SOURCE_RULES: Rules = {
   excludeOutOfOffice: false,
   excludeTitleKeywords: ["lunch"],
   markEventsAsPrivate: false,
+  showResponseStatus: false,
 };
 
 const makeSource = (provider: string): CalendarDetail => ({

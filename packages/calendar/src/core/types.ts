@@ -66,6 +66,11 @@ interface SyncableEvent {
   location?: string;
   conference?: EventConference;
   meetingLink?: string;
+  /**
+   * The copy is tentative: its owner has not answered the invitation, or answered
+   * "maybe". Each destination writes it in its own tentative state.
+   */
+  isTentative?: boolean;
   isPrivate?: boolean;
   remindersDisabled?: boolean;
   calendarId: string;

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  isTentativeResponseStatus,
   resolveResponseStatusAvailability,
-  withResponseStatusLabel,
 } from "../../src/core/events/response-status";
 import type { ResponseStatus } from "../../src/core/events/response-status";
 import type { EventAvailability, MaterializedSyncableEvent } from "../../src/core/types";
@@ -100,14 +100,6 @@ const SOURCES: SourceCase[] = [
   },
 ];
 
-const EXPECTED_TITLES: Record<string, string> = {
-  accepted: "Planning",
-  declined: "Declined: Planning",
-  needsAction: "Not responded: Planning",
-  none: "Planning",
-  tentative: "Tentative: Planning",
-};
-
 const shownResponseStatus = (read: ReadEvent, shown: boolean): ResponseStatus | undefined => {
   if (!shown) {
     return;
@@ -127,13 +119,16 @@ const toCopy = (read: ReadEvent, showResponseStatus: boolean): MaterializedSynca
     id: "event-state-id",
     sourceEventUid: "source-event",
     startTime: new Date("2026-09-10T10:00:00Z"),
-    summary: withResponseStatusLabel(read.title ?? "Busy", responseStatus),
+    summary: read.title ?? "Busy",
+    ...isTentativeResponseStatus(responseStatus) && { isTentative: true },
   };
 };
 
 interface Written {
   free: boolean;
   payload: string;
+  /** Whether the destination's own tentative field says so. */
+  tentative: boolean;
   title: string | undefined;
 }
 
@@ -145,6 +140,7 @@ const writeGoogle = (copy: MaterializedSyncableEvent): Written => {
   return {
     free: resource.transparency === "transparent",
     payload: JSON.stringify(resource),
+    tentative: resource.status === "tentative",
     title: resource.summary,
   };
 };
@@ -154,6 +150,7 @@ const writeOutlook = (copy: MaterializedSyncableEvent): Written => {
   return {
     free: resource.showAs === "free",
     payload: JSON.stringify(resource),
+    tentative: resource.showAs === "tentative",
     title: resource.subject ?? globalThis.undefined,
   };
 };
@@ -164,6 +161,7 @@ const writeCalDAV = (copy: MaterializedSyncableEvent): Written => {
   return {
     free: readBack?.availability === "free" && ics.includes("TRANSP:TRANSPARENT"),
     payload: ics,
+    tentative: ics.includes("\r\nSTATUS:TENTATIVE\r\n"),
     title: readBack?.title,
   };
 };
@@ -180,8 +178,13 @@ describe.each(SOURCES)("the owner's answer read from $name", ({ read, status }) 
   });
 
   describe.each(DESTINATIONS)("copied to $name", ({ write }) => {
-    it("names the answer in the copy's title when the setting is on", () => {
-      expect(write(toCopy(read(), true)).title).toBe(EXPECTED_TITLES[status ?? "none"]);
+    it("marks the copy tentative only for an unanswered or maybe invitation", () => {
+      expect(write(toCopy(read(), true)).tentative)
+        .toBe(status === "needsAction" || status === "tentative");
+    });
+
+    it("leaves the copy's title as it is", () => {
+      expect(write(toCopy(read(), true)).title).toBe("Planning");
     });
 
     it("frees the copy's time only when the invitation was declined", () => {
@@ -192,6 +195,7 @@ describe.each(SOURCES)("the owner's answer read from $name", ({ read, status }) 
       const written = write(toCopy(read(), false));
 
       expect(written.title).toBe("Planning");
+      expect(written.tentative).toBe(false);
       expect(written.free).toBe(read().availability === "free");
     });
 

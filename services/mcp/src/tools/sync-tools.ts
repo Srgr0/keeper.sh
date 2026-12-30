@@ -153,7 +153,7 @@ const createSyncToolset = (): KeeperSyncToolset => ({
       showResponseStatus: z
         .boolean()
         .optional()
-        .describe("Show your answer to an invitation on its copies: a Declined, Tentative or Not responded label, and declined meetings copied as free"),
+        .describe("Copy your answer to an invitation: copies of unanswered or maybe invitations are tentative, and declined ones are free"),
       disableEventReminders: z.boolean().optional().describe("Turn off reminders on copies"),
       syncFutureRange: syncRangeSchema.optional().describe("How far ahead to copy events"),
       syncHistoricRange: syncRangeSchema.optional().describe("How far back to copy events"),

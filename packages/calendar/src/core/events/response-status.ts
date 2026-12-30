@@ -18,39 +18,11 @@ const parseStoredResponseStatus = (value: string | null | undefined): ResponseSt
 };
 
 /*
- * An accepted invitation reads like any other event, so it carries no label. The
- * others name the answer the way Outlook and Google name it in their replies.
+ * An invitation not yet answered, or answered "maybe", is not a firm commitment.
+ * Outlook itself books both as tentative, so a copy carries them as tentative too.
  */
-const RESPONSE_STATUS_LABELS: Readonly<Record<Exclude<ResponseStatus, "accepted">, string>> = {
-  declined: "Declined",
-  needsAction: "Not responded",
-  tentative: "Tentative",
-};
-
-const LABEL_SEPARATOR = ": ";
-
-const resolveResponseStatusLabel = (status: ResponseStatus | undefined): string | undefined => {
-  if (!status || status === "accepted") {
-    return;
-  }
-  return RESPONSE_STATUS_LABELS[status];
-};
-
-/*
- * A title that already opens with the label keeps it as it is, so the label is
- * written once however often a copy is presented.
- */
-const withResponseStatusLabel = (summary: string, status: ResponseStatus | undefined): string => {
-  const label = resolveResponseStatusLabel(status);
-  if (!label) {
-    return summary;
-  }
-  const prefix = `${label}${LABEL_SEPARATOR}`;
-  if (summary.startsWith(prefix)) {
-    return summary;
-  }
-  return `${prefix}${summary}`;
-};
+const isTentativeResponseStatus = (status: ResponseStatus | undefined): boolean =>
+  status === "needsAction" || status === "tentative";
 
 /*
  * A declined meeting does not take the owner's time, so its copy does not block
@@ -66,13 +38,20 @@ const resolveResponseStatusAvailability = (
   return availability;
 };
 
+/** Empty when the copy is firm, so every copy that is not tentative keeps the hash it had. */
+const tentativeIdentityValues = (isTentative: boolean | undefined): string[] => {
+  if (!isTentative) {
+    return [];
+  }
+  return ["tentative"];
+};
+
 export {
   RESPONSE_STATUSES,
-  RESPONSE_STATUS_LABELS,
   isResponseStatus,
+  isTentativeResponseStatus,
   parseStoredResponseStatus,
   resolveResponseStatusAvailability,
-  resolveResponseStatusLabel,
-  withResponseStatusLabel,
+  tentativeIdentityValues,
 };
 export type { ResponseStatus };

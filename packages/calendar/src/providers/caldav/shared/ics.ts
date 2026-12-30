@@ -98,6 +98,7 @@ const eventToICalString = (event: MaterializedSyncableEvent, uid: string): strin
     summary: event.summary.replaceAll(/\r\n?/g, "\n"),
     timeTransparent: TIME_TRANSPARENCY[toMirroredAvailability(event.availability)],
     ...(event.isPrivate && { class: "PRIVATE" }),
+    ...(event.isTentative && { status: "TENTATIVE" }),
     ...(event.meetingLink && { nonStandard: { conference: event.meetingLink } }),
     uid,
   };

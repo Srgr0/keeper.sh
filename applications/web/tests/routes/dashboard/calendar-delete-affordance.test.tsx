@@ -86,6 +86,7 @@ const makeCalendar = (capabilities: string[]): CalendarDetail => ({
   ingestFailureCount: 0,
   ingestLastFailureAt: null,
   markEventsAsPrivate: false,
+  showResponseStatus: false,
   disableEventReminders: false,
   name: "Team Calendar",
   originalName: "Team Calendar",

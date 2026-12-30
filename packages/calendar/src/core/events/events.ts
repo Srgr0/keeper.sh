@@ -21,9 +21,9 @@ import {
 import { parseStoredEventConference } from "./conference";
 import type { EventConference } from "./conference";
 import {
+  isTentativeResponseStatus,
   parseStoredResponseStatus,
   resolveResponseStatusAvailability,
-  withResponseStatusLabel,
 } from "./response-status";
 import type { ResponseStatus } from "./response-status";
 import { parseStoredRecurrenceForMaterialization } from "./stored-recurrence";
@@ -366,6 +366,7 @@ interface EventPresentation {
   availability: EventAvailability | undefined;
   description: string | undefined;
   isPrivate: true | undefined;
+  isTentative: true | undefined;
   location: string | undefined;
   meetingLink: string | undefined;
   remindersDisabled: true | undefined;
@@ -414,8 +415,8 @@ const presentEvent = (
   }
 
   /*
-   * The answer is shown on the copy itself, after the title is chosen, so it reads
-   * the same whether the copy carries the event's name or a busy-block template.
+   * The answer travels as the copy's own state, never as text, so the title reads
+   * the same whatever the owner answered.
    */
   const responseStatus = resolveShownResponseStatus(rules.showResponseStatus, event.responseStatus);
 
@@ -423,10 +424,11 @@ const presentEvent = (
     availability: resolveResponseStatusAvailability(parseAvailability(event.availability), responseStatus),
     description: excludeOrAbsent(rules.excludeEventDescription, event.description),
     isPrivate: trueOrAbsent(rules.markEventsAsPrivate),
+    isTentative: trueOrAbsent(isTentativeResponseStatus(responseStatus)),
     location: excludeOrAbsent(rules.excludeEventLocation, event.location),
     meetingLink: excludeOrAbsent(rules.excludeEventMeetingLink, event.meetingLink),
     remindersDisabled: trueOrAbsent(rules.disableEventReminders),
-    summary: withResponseStatusLabel(summary, responseStatus),
+    summary,
   };
 };
 
@@ -442,8 +444,8 @@ const presentEventThroughHops = (
     }
     /*
      * A hop reads the copy the previous hop wrote. That copy is Keeper's own event
-     * and answers no invitation, so the answer travels only as the title and the
-     * availability the first hop gave it.
+     * and answers no invitation, so the answer travels only as the tentative state
+     * and the availability the first hop gave it.
      */
     const shown: EventPresentation | null = presentEvent(
       {
@@ -461,6 +463,7 @@ const presentEventThroughHops = (
     current = shown && {
       ...shown,
       isPrivate: current.isPrivate ?? shown.isPrivate,
+      isTentative: current.isTentative ?? shown.isTentative,
       remindersDisabled: current.remindersDisabled ?? shown.remindersDisabled,
     };
   }
@@ -608,6 +611,7 @@ const getEventsForCalendarsWithDiagnostics = async (
       id: result.id,
       isAllDay: orAbsentBoolean(result.isAllDay),
       isPrivate: presentation.isPrivate,
+      isTentative: presentation.isTentative,
       remindersDisabled: presentation.remindersDisabled,
       location: presentation.location,
       meetingLink: presentation.meetingLink,

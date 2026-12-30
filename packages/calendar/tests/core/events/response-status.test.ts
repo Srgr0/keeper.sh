@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   RESPONSE_STATUSES,
+  isTentativeResponseStatus,
   parseStoredResponseStatus,
   resolveResponseStatusAvailability,
-  resolveResponseStatusLabel,
-  withResponseStatusLabel,
+  tentativeIdentityValues,
 } from "../../../src/core/events/response-status";
+import { createSyncEventContentHash } from "../../../src/core/events/content-hash";
 
 describe("parseStoredResponseStatus", () => {
   it.each(RESPONSE_STATUSES)("reads %s back as itself", (status) => {
@@ -20,29 +21,14 @@ describe("parseStoredResponseStatus", () => {
   );
 });
 
-describe("withResponseStatusLabel", () => {
-  it.each([
-    ["needsAction", "Not responded: Planning"],
-    ["tentative", "Tentative: Planning"],
-    ["declined", "Declined: Planning"],
-  ] as const)("labels a %s invitation", (status, expected) => {
-    expect(withResponseStatusLabel("Planning", status)).toBe(expected);
+describe("isTentativeResponseStatus", () => {
+  it("is tentative for an invitation not yet answered or answered maybe", () => {
+    expect(isTentativeResponseStatus("needsAction")).toBe(true);
+    expect(isTentativeResponseStatus("tentative")).toBe(true);
   });
 
-  it("leaves an accepted invitation and an event with no answer as they are", () => {
-    expect(withResponseStatusLabel("Planning", "accepted")).toBe("Planning");
-    expect(withResponseStatusLabel("Planning", globalThis.undefined)).toBe("Planning");
-    expect(resolveResponseStatusLabel("accepted")).toBeUndefined();
-  });
-
-  it("writes the label once however often the copy is presented", () => {
-    const once = withResponseStatusLabel("Planning", "declined");
-
-    expect(withResponseStatusLabel(once, "declined")).toBe(once);
-  });
-
-  it("labels a busy-block title the same way", () => {
-    expect(withResponseStatusLabel("Work", "needsAction")).toBe("Not responded: Work");
+  it.each(["accepted", "declined", globalThis.undefined] as const)("is firm for %s", (status) => {
+    expect(isTentativeResponseStatus(status)).toBe(false);
   });
 });
 
@@ -60,4 +46,23 @@ describe("resolveResponseStatusAvailability", () => {
       expect(resolveResponseStatusAvailability(globalThis.undefined, status)).toBeUndefined();
     },
   );
+});
+
+describe("the tentative state in a copy's content hash", () => {
+  const copy = {
+    endTime: new Date("2026-09-10T11:00:00Z"),
+    startTime: new Date("2026-09-10T10:00:00Z"),
+    summary: "Planning",
+  };
+
+  it("leaves the hash of a firm copy as it was", () => {
+    expect(tentativeIdentityValues(false)).toEqual([]);
+    expect(createSyncEventContentHash({ ...copy, isTentative: false }))
+      .toBe(createSyncEventContentHash(copy));
+  });
+
+  it("changes the hash when the copy turns tentative", () => {
+    expect(createSyncEventContentHash({ ...copy, isTentative: true }))
+      .not.toBe(createSyncEventContentHash(copy));
+  });
 });

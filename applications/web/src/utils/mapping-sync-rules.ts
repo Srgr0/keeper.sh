@@ -42,7 +42,7 @@ export const DETAIL_SWITCH_RULES: SwitchRule[] = [
 
 /** Only a calendar that says who it belongs to can say how its owner answered. */
 export const RESPONSE_STATUS_SWITCH_RULES: SwitchRule[] = [
-  { field: "showResponseStatus", label: "Show Response Status", onWhenFieldIs: true },
+  { field: "showResponseStatus", label: "Sync Response Status", onWhenFieldIs: true },
 ];
 
 const PROVIDERS_WITHOUT_RESPONSE_STATUS = new Set(["ics"]);

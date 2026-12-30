@@ -32,7 +32,12 @@ const getOutlookLocation = (event: MaterializedSyncableEvent): OutlookEvent["loc
   };
 };
 
-const getShowAs = (availability: MaterializedSyncableEvent["availability"]): string => {
+/*
+ * Graph's own tentative state, the one Outlook books an unanswered invitation in. It
+ * reads back as busy, so a tentative copy compares equal to the busy one it was.
+ */
+const getShowAs = (event: Pick<MaterializedSyncableEvent, "availability" | "isTentative">): string => {
+  const { availability } = event;
   if (availability === "free") {
     return "free";
   }
@@ -43,6 +48,10 @@ const getShowAs = (availability: MaterializedSyncableEvent["availability"]): str
 
   if (availability === "workingElsewhere") {
     return "workingElsewhere";
+  }
+
+  if (event.isTentative) {
+    return "tentative";
   }
 
   return "busy";
@@ -61,7 +70,7 @@ const serializeOutlookEvent = (event: MaterializedSyncableEvent): OutlookEvent =
     categories: [KEEPER_CATEGORY],
     end: toUtcOutlookDateTime(event.endTime),
     isAllDay,
-    showAs: getShowAs(event.availability),
+    showAs: getShowAs(event),
     start: toUtcOutlookDateTime(event.startTime),
     subject: event.summary,
   };

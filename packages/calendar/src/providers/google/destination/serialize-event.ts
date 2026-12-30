@@ -42,6 +42,7 @@ const serializeGoogleEvent = (
     summary: event.summary,
     ...(event.conference && { conferenceData: buildGoogleConferenceData(event.conference) }),
     ...(event.availability === "free" && { transparency: "transparent" }),
+    ...(event.isTentative && { status: "tentative" }),
     ...(event.isPrivate && { visibility: "private" }),
     ...(event.remindersDisabled && { reminders: { overrides: [], useDefault: false } }),
   };
