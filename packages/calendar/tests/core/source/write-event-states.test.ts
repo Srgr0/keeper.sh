@@ -164,6 +164,7 @@ describe("insertEventStatesWithConflictResolution", () => {
       "meetingLink",
       "recurrenceId",
       "recurrenceRule",
+      "responseStatus",
       "sourceEventId",
       "sourceEventType",
       "sourceEventUid",

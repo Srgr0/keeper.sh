@@ -23,6 +23,7 @@ import {
   restoreConferenceProperties,
 } from "../../../ics/utils/conference-property";
 import { resolveIsAllDayEvent } from "../../../core/events/all-day";
+import type { AttendeeResponse } from "../../../ics/utils/attendee-responses";
 import {
   assertNoUnsupportedRecurrenceDates,
   resolveRecurrenceTimeZones,
@@ -114,6 +115,7 @@ const eventToICalString = (event: MaterializedSyncableEvent, uid: string): strin
 };
 
 interface ParsedCalendarEvent {
+  attendeeResponses?: AttendeeResponse[];
   availability?: SyncableEvent["availability"];
   deleteId: string;
   endTime: Date;
@@ -306,6 +308,7 @@ const parseICalCalendarsToRemoteEvents = (
       })),
   ];
   const events = recurrenceTimeZones.events.map((event) => ({
+    ...event.attendeeResponses && { attendeeResponses: event.attendeeResponses },
     availability: event.availability ?? "busy",
     deleteId: event.uid,
     description: event.description,

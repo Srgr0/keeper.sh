@@ -23,7 +23,8 @@ export type SwitchRuleField =
   | "excludeEventMeetingLink"
   | "excludeFocusTime"
   | "excludeOutOfOffice"
-  | "markEventsAsPrivate";
+  | "markEventsAsPrivate"
+  | "showResponseStatus";
 
 export interface SwitchRule {
   field: SwitchRuleField;
@@ -38,6 +39,20 @@ export const DETAIL_SWITCH_RULES: SwitchRule[] = [
   { field: "markEventsAsPrivate", label: "Mark Events as Private", onWhenFieldIs: true },
   { field: "disableEventReminders", label: "Disable Reminders", onWhenFieldIs: true },
 ];
+
+/** Only a calendar that says who it belongs to can say how its owner answered. */
+export const RESPONSE_STATUS_SWITCH_RULES: SwitchRule[] = [
+  { field: "showResponseStatus", label: "Show Response Status", onWhenFieldIs: true },
+];
+
+const PROVIDERS_WITHOUT_RESPONSE_STATUS = new Set(["ics"]);
+
+export const getDetailSwitchRules = (provider: string): SwitchRule[] => {
+  if (PROVIDERS_WITHOUT_RESPONSE_STATUS.has(provider)) {
+    return DETAIL_SWITCH_RULES;
+  }
+  return [...DETAIL_SWITCH_RULES, ...RESPONSE_STATUS_SWITCH_RULES];
+};
 
 export const EXCLUSION_SWITCH_RULES: SwitchRule[] = [
   { field: "excludeAllDayEvents", label: "Exclude All Day Events", onWhenFieldIs: true },

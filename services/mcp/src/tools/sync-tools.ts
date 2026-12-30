@@ -52,6 +52,7 @@ const CALENDAR_SETTING_FIELDS = [
   "excludeOutOfOffice",
   "excludeTitleKeywords",
   "markEventsAsPrivate",
+  "showResponseStatus",
   "disableEventReminders",
   "syncFutureRange",
   "syncHistoricRange",
@@ -149,6 +150,10 @@ const createSyncToolset = (): KeeperSyncToolset => ({
         .optional()
         .describe("Leave out events whose title contains any of these keywords. Replaces the current list"),
       markEventsAsPrivate: z.boolean().optional().describe("Mark copies as private"),
+      showResponseStatus: z
+        .boolean()
+        .optional()
+        .describe("Show your answer to an invitation on its copies: a Declined, Tentative or Not responded label, and declined meetings copied as free"),
       disableEventReminders: z.boolean().optional().describe("Turn off reminders on copies"),
       syncFutureRange: syncRangeSchema.optional().describe("How far ahead to copy events"),
       syncHistoricRange: syncRangeSchema.optional().describe("How far back to copy events"),

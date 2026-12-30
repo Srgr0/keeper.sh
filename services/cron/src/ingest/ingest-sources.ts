@@ -53,6 +53,7 @@ import {
   CalDAVUnreadableResourceError,
   createCalDAVSourceFetcher,
   createCalendarDiscoveryCache,
+  createCalendarUserAddressCache,
 } from "@keeper.sh/calendar/caldav";
 import {
   decryptPassword,
@@ -462,6 +463,7 @@ const createIngestionPersistenceTransaction = (
           meetingLink: eventStatesTable.meetingLink,
           recurrenceId: eventStatesTable.recurrenceId,
           recurrenceRule: eventStatesTable.recurrenceRule,
+          responseStatus: eventStatesTable.responseStatus,
           sourceEventId: eventStatesTable.sourceEventId,
           sourceEventType: eventStatesTable.sourceEventType,
           sourceEventUid: eventStatesTable.sourceEventUid,
@@ -1536,6 +1538,10 @@ const ingestCalDAVSources = async (
                 });
                 const fetcher = createCalDAVSourceFetcher({
                   calendarDiscoveryCache: createCalendarDiscoveryCache(
+                    refreshLockRedis,
+                    currentSource.accountId,
+                  ),
+                  calendarUserAddressCache: createCalendarUserAddressCache(
                     refreshLockRedis,
                     currentSource.accountId,
                   ),

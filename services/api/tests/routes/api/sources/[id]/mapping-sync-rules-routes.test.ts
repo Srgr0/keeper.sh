@@ -26,6 +26,7 @@ const SOURCE_RULES: SyncRules = {
   excludeOutOfOffice: false,
   excludeTitleKeywords: [],
   markEventsAsPrivate: false,
+  showResponseStatus: false,
 };
 
 const createMapping = (

@@ -1,4 +1,4 @@
-import type { CalendarDiscoveryCache } from "./shared/discovery-cache";
+import type { CalendarDiscoveryCache, CalendarUserAddressCache } from "./shared/discovery-cache";
 import type { BunSQLDatabase } from "drizzle-orm/bun-sql";
 
 interface CalDAVProviderOptions {
@@ -80,6 +80,7 @@ interface CalDAVClientConfig {
   onBeforeRequest?: () => Promise<void> | void;
   onThrottle?: (retryAfterMs: number | null) => Promise<void> | void;
   calendarDiscoveryCache?: CalendarDiscoveryCache;
+  calendarUserAddressCache?: CalendarUserAddressCache;
 }
 
 interface CalendarInfo {

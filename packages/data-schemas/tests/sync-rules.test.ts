@@ -21,6 +21,7 @@ const SOURCE_RULES: SyncRules = {
   excludeOutOfOffice: true,
   excludeTitleKeywords: ["lunch"],
   markEventsAsPrivate: true,
+  showResponseStatus: true,
 };
 
 const OPPOSITE_RULES: SyncRules = {
@@ -35,6 +36,7 @@ const OPPOSITE_RULES: SyncRules = {
   excludeOutOfOffice: false,
   excludeTitleKeywords: [],
   markEventsAsPrivate: false,
+  showResponseStatus: false,
 };
 
 const overriding = (overrides: Partial<SyncRuleOverrides>): SyncRuleOverrides => ({

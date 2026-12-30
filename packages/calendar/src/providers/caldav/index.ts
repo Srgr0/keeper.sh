@@ -2,6 +2,7 @@ export {
   buildDiscoveryCacheKey,
   CALDAV_DISCOVERY_TTL_SECONDS,
   createCalendarDiscoveryCache,
+  createCalendarUserAddressCache,
   invalidateCalendarDiscoveryCache,
   type CalendarDiscoveryCache,
 } from "./shared/discovery-cache";

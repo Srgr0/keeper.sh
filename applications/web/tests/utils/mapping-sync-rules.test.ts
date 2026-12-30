@@ -6,6 +6,7 @@ import {
   EXCLUSION_SWITCH_RULES,
   PROVIDER_EXCLUSION_SWITCH_RULES,
   RESET_ALL_OVERRIDES_PATCH,
+  RESPONSE_STATUS_SWITCH_RULES,
   applyOverridePatch,
   buildAvailabilityTogglePatch,
   buildCustomTitleKeywordsPatch,
@@ -16,6 +17,7 @@ import {
   formatExcludedTitleKeywords,
   formatInherited,
   formatSwitchState,
+  getDetailSwitchRules,
   getExclusionSwitchRules,
   isSwitchRuleOn,
   resolveEventNameChoice,
@@ -37,6 +39,7 @@ const SOURCE_RULES: Rules = {
   excludeOutOfOffice: false,
   excludeTitleKeywords: ["lunch"],
   markEventsAsPrivate: false,
+  showResponseStatus: false,
 };
 
 const createMapping = (
@@ -56,6 +59,7 @@ const createMapping = (
 
 const ALL_SWITCH_RULES: SwitchRule[] = [
   ...DETAIL_SWITCH_RULES,
+  ...RESPONSE_STATUS_SWITCH_RULES,
   ...EXCLUSION_SWITCH_RULES,
   ...PROVIDER_EXCLUSION_SWITCH_RULES,
 ];
@@ -116,6 +120,7 @@ describe("switch rules", () => {
       "excludeFocusTime",
       "excludeOutOfOffice",
       "markEventsAsPrivate",
+      "showResponseStatus",
     ]);
   });
 
@@ -164,6 +169,13 @@ describe("switch rules", () => {
       "markEventsAsPrivate",
       "disableEventReminders",
     ]);
+  });
+
+  it("offers the response status switch for every source but an ICS link", () => {
+    for (const provider of ["google", "outlook", "caldav", "icloud", "fastmail"]) {
+      expect(getDetailSwitchRules(provider).map((rule) => rule.field)).toContain("showResponseStatus");
+    }
+    expect(getDetailSwitchRules("ics")).toEqual(DETAIL_SWITCH_RULES);
   });
 
   it("formats switch states and inherited values", () => {

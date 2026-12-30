@@ -11,6 +11,7 @@ import {
   insertEventStatesWithConflictResolution,
 } from "../../../core/source/write-event-states";
 import { buildCalDAVSourceEvents } from "./window";
+import { resolveOwnAddresses } from "./own-addresses";
 import type { SourceEvent } from "../../../core/types";
 import { calendarsTable, eventStatesTable } from "@keeper.sh/database/schema";
 import { and, eq, inArray } from "drizzle-orm";
@@ -99,7 +100,14 @@ const createCalDAVSourceProvider = (
     assertAllResourcesRead(resources);
     assertAllEventsSupported(resources);
 
-    return buildCalDAVSourceEvents(resources.events, syncWindow);
+    const ownAddresses = await resolveOwnAddresses(
+      client,
+      calendarUrl,
+      resources.events,
+      account.username,
+    );
+
+    return buildCalDAVSourceEvents(resources.events, syncWindow, ownAddresses);
   };
 
   const processEvents = async (
@@ -119,6 +127,7 @@ const createCalDAVSourceProvider = (
         meetingLink: eventStatesTable.meetingLink,
         recurrenceId: eventStatesTable.recurrenceId,
         recurrenceRule: eventStatesTable.recurrenceRule,
+        responseStatus: eventStatesTable.responseStatus,
         sourceEventId: eventStatesTable.sourceEventId,
         sourceEventType: eventStatesTable.sourceEventType,
         sourceEventUid: eventStatesTable.sourceEventUid,

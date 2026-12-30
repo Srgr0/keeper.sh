@@ -1,0 +1,31 @@
+{
+  "kind": "calendar#event",
+  "id": "gorganiser",
+  "status": "confirmed",
+  "iCalUID": "organiser@google.com",
+  "summary": "Planning",
+  "start": {
+    "dateTime": "2026-09-10T10:00:00Z",
+    "timeZone": "UTC"
+  },
+  "end": {
+    "dateTime": "2026-09-10T11:00:00Z",
+    "timeZone": "UTC"
+  },
+  "organizer": {
+    "email": "me@example.com",
+    "self": true
+  },
+  "attendees": [
+    {
+      "email": "me@example.com",
+      "organizer": true,
+      "self": true,
+      "responseStatus": "accepted"
+    },
+    {
+      "email": "colleague@example.com",
+      "responseStatus": "needsAction"
+    }
+  ]
+}

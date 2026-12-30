@@ -7,6 +7,7 @@ import type {
 import type { EventTimeSlot } from "./types";
 import { KEEPER_EVENT_SUFFIX } from "@keeper.sh/constants";
 import { resolveIcsMeetingLink } from "./meeting-link";
+import { readAttendeeResponses } from "./attendee-responses";
 import { normalizeTimezone } from "./normalize-timezone";
 import { addIcsDuration } from "./recurrence-duration";
 import { readUnresolvedTimeReason } from "./resolve-zoned-instants";
@@ -373,6 +374,7 @@ const convertCanonicalEvent = (
 
   const startTime = event.start.date;
   const availability = getEventAvailability(event);
+  const attendeeResponses = readAttendeeResponses(event);
   const recurrenceDuration = getRecurrenceDuration(event);
   let { exceptionDates } = event;
   if (event.recurrenceRule) {
@@ -383,6 +385,7 @@ const convertCanonicalEvent = (
   }
 
   return {
+    ...attendeeResponses && { attendeeResponses },
     ...availability && { availability },
     description: event.description,
     endTime: getEventEndTime(event, startTime),

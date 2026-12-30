@@ -17,6 +17,7 @@ import { resolveTimeZone } from "../../../../ics/utils/timezone-instant";
 import { buildTimeoutSignal } from "../../../../core/utils/fetch-with-timeout";
 import { withBackoff } from "../../../../core/utils/backoff";
 import { resolveOutlookMeetingLink } from "./meeting-link";
+import { resolveOutlookResponseStatus } from "./response-status";
 import {
   getThrottleRetryDelayMs,
   isThrottledError,
@@ -95,6 +96,7 @@ const INSTANCES_SELECT = [
   "location",
   "onlineMeeting",
   "onlineMeetingUrl",
+  "responseStatus",
   "start",
   "end",
   "isAllDay",
@@ -805,6 +807,7 @@ const parseOutlookEventsWithDiagnostics = (
     };
 
     const availability = parseAvailability(event.showAs);
+    const responseStatus = resolveOutlookResponseStatus(event);
 
     const instant = parseOutlookEventInstant(event, start, end);
     if (!instant) {
@@ -819,6 +822,7 @@ const parseOutlookEventsWithDiagnostics = (
       isAllDay: event.isAllDay ?? false,
       location: event.location?.displayName,
       meetingLink: resolveOutlookMeetingLink(event),
+      ...responseStatus && { responseStatus },
       sourceEventId: event.id,
       ...event.showAs === "tentative" && { sourceEventType: "tentative" as const },
       startTime: instant.startTime,

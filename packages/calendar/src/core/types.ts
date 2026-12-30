@@ -2,6 +2,7 @@ import type { BunSQLDatabase } from "drizzle-orm/bun-sql";
 import type { IcsDuration, IcsExceptionDates, IcsRecurrenceRule } from "ts-ics";
 import type { EventConference } from "./events/conference";
 import type { EditableEventContentSnapshot } from "./events/content-hash";
+import type { ResponseStatus } from "./events/response-status";
 import type { RefreshLockStore } from "./oauth/refresh-coordinator";
 
 type AuthType = "oauth" | "caldav" | "none";
@@ -240,6 +241,7 @@ interface SourceEvent {
   location?: string;
   conference?: EventConference;
   meetingLink?: string;
+  responseStatus?: ResponseStatus;
 }
 
 export type {

@@ -128,7 +128,15 @@ const googleConferenceDataSchema = type({
 });
 type GoogleConferenceData = typeof googleConferenceDataSchema.infer;
 
+const googleAttendeeSchema = type({
+  "email?": "string",
+  "responseStatus?": "string",
+  "self?": "boolean",
+});
+type GoogleAttendee = typeof googleAttendeeSchema.infer;
+
 const googleEventSchema = type({
+  "attendees?": googleAttendeeSchema.array(),
   "conferenceData?": googleConferenceDataSchema,
   "description?": "string",
   "end?": { "date?": "string", "dateTime?": "string", "timeZone?": "string" },
@@ -162,13 +170,6 @@ const googleEventListSchema = type({
   "nextSyncToken?": "string",
 });
 type GoogleEventList = typeof googleEventListSchema.infer;
-
-const googleAttendeeSchema = type({
-  "email?": "string",
-  "responseStatus?": "string",
-  "self?": "boolean",
-});
-type GoogleAttendee = typeof googleAttendeeSchema.infer;
 
 const googleEventWithAttendeesSchema = googleEventSchema.and({
   "attendees?": googleAttendeeSchema.array(),
@@ -266,6 +267,7 @@ const outlookEventSchema = type({
   "originalEndTimeZone?": "string",
   "originalStartTimeZone?": "string",
   "recurrence?": outlookRecurrenceSchema.or(type("null")),
+  "responseStatus?": type({ "response?": "string" }).or(type("null")),
   "sensitivity?": "string",
   "showAs?": "string",
   "start?": { "dateTime?": "string", "timeZone?": "string" },
@@ -589,6 +591,7 @@ const SYNC_RULE_FIELDS = [
   "excludeOutOfOffice",
   "excludeTitleKeywords",
   "markEventsAsPrivate",
+  "showResponseStatus",
 ] as const;
 type SyncRuleField = (typeof SYNC_RULE_FIELDS)[number];
 
@@ -605,6 +608,7 @@ interface SyncRules<TAvailability extends string = string> {
   excludeOutOfOffice: boolean;
   excludeTitleKeywords: string[];
   markEventsAsPrivate: boolean;
+  showResponseStatus: boolean;
 }
 
 type SyncRuleOverrides<TAvailability extends string = string> = {
@@ -624,6 +628,7 @@ const NO_SYNC_RULE_OVERRIDES: Readonly<SyncRuleOverrides<never>> = Object.freeze
   excludeOutOfOffice: null,
   excludeTitleKeywords: null,
   markEventsAsPrivate: null,
+  showResponseStatus: null,
 });
 
 const resolveSyncRules = <TAvailability extends string>(
@@ -644,6 +649,7 @@ const resolveSyncRules = <TAvailability extends string>(
     excludeOutOfOffice: applied.excludeOutOfOffice ?? source.excludeOutOfOffice,
     excludeTitleKeywords: applied.excludeTitleKeywords ?? source.excludeTitleKeywords,
     markEventsAsPrivate: applied.markEventsAsPrivate ?? source.markEventsAsPrivate,
+    showResponseStatus: applied.showResponseStatus ?? source.showResponseStatus,
   };
 };
 
@@ -674,6 +680,7 @@ const syncRuleOverridesPatchSchema = type({
   "excludeTitleKeywords?": excludeTitleKeywordsSchema.or("null"),
   "includeUpstreamSources?": "boolean",
   "markEventsAsPrivate?": "boolean | null",
+  "showResponseStatus?": "boolean | null",
   "+": "reject",
 });
 type SyncRuleOverridesPatch = typeof syncRuleOverridesPatchSchema.infer;

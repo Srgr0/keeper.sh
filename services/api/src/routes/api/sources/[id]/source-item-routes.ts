@@ -14,6 +14,7 @@ const EVENT_FILTER_FIELDS = [
   "excludeFocusTime",
   "excludeOutOfOffice",
   "markEventsAsPrivate",
+  "showResponseStatus",
   "disableEventReminders",
 ] as const;
 

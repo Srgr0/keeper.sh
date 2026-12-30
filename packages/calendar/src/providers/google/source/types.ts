@@ -1,5 +1,6 @@
 import type { RedisRateLimiter } from "../../../core/utils/redis-rate-limiter";
 import type { EventConference } from "../../../core/events/conference";
+import type { ResponseStatus } from "../../../core/events/response-status";
 
 interface GoogleCalendarListEntry {
   id: string;
@@ -36,7 +37,14 @@ interface GoogleConferenceData {
   entryPoints?: GoogleConferenceEntryPoint[];
 }
 
+interface GoogleEventAttendee {
+  email?: string;
+  responseStatus?: string;
+  self?: boolean;
+}
+
 interface GoogleCalendarEvent {
+  attendees?: GoogleEventAttendee[];
   conferenceData?: GoogleConferenceData;
   hangoutLink?: string;
   id?: string;
@@ -99,6 +107,7 @@ interface EventTimeSlot {
   location?: string;
   conference?: EventConference;
   meetingLink?: string;
+  responseStatus?: ResponseStatus;
 }
 
 export type {

@@ -20,6 +20,12 @@ import {
 } from "../sync/effective-sources";
 import { parseStoredEventConference } from "./conference";
 import type { EventConference } from "./conference";
+import {
+  parseStoredResponseStatus,
+  resolveResponseStatusAvailability,
+  withResponseStatusLabel,
+} from "./response-status";
+import type { ResponseStatus } from "./response-status";
 import { parseStoredRecurrenceForMaterialization } from "./stored-recurrence";
 import { materializeRecurrenceEvents } from "./recurrence-materializer";
 import { isEmptyTimeRange, isInvertedTimeRange, resolveTimeRangeEnd } from "./time-range";
@@ -282,6 +288,7 @@ const getViaCalendars = async (
       id: calendarsTable.id,
       markEventsAsPrivate: calendarsTable.markEventsAsPrivate,
       name: calendarsTable.name,
+      showResponseStatus: calendarsTable.showResponseStatus,
     })
     .from(calendarsTable)
     .where(inArray(calendarsTable.id, calendarIds));
@@ -345,7 +352,18 @@ const createSourceRulesResolver = (rulePaths: SourceRulePathsBySourceCalendar) =
   };
 };
 
+const resolveShownResponseStatus = (
+  shown: boolean,
+  value: string | null,
+): ResponseStatus | undefined => {
+  if (!shown) {
+    return;
+  }
+  return parseStoredResponseStatus(value);
+};
+
 interface EventPresentation {
+  availability: EventAvailability | undefined;
   description: string | undefined;
   isPrivate: true | undefined;
   location: string | undefined;
@@ -360,6 +378,7 @@ interface PresentedEvent {
   isAllDay: boolean | null;
   location: string | null;
   meetingLink: string | null;
+  responseStatus: string | null;
   sourceEventType: string | null;
   title: string | null;
 }
@@ -394,13 +413,20 @@ const presentEvent = (
     });
   }
 
+  /*
+   * The answer is shown on the copy itself, after the title is chosen, so it reads
+   * the same whether the copy carries the event's name or a busy-block template.
+   */
+  const responseStatus = resolveShownResponseStatus(rules.showResponseStatus, event.responseStatus);
+
   return {
+    availability: resolveResponseStatusAvailability(parseAvailability(event.availability), responseStatus),
     description: excludeOrAbsent(rules.excludeEventDescription, event.description),
     isPrivate: trueOrAbsent(rules.markEventsAsPrivate),
     location: excludeOrAbsent(rules.excludeEventLocation, event.location),
     meetingLink: excludeOrAbsent(rules.excludeEventMeetingLink, event.meetingLink),
     remindersDisabled: trueOrAbsent(rules.disableEventReminders),
-    summary,
+    summary: withResponseStatusLabel(summary, responseStatus),
   };
 };
 
@@ -414,12 +440,19 @@ const presentEventThroughHops = (
     if (!current) {
       return null;
     }
+    /*
+     * A hop reads the copy the previous hop wrote. That copy is Keeper's own event
+     * and answers no invitation, so the answer travels only as the title and the
+     * availability the first hop gave it.
+     */
     const shown: EventPresentation | null = presentEvent(
       {
         ...event,
+        availability: current.availability ?? null,
         description: current.description ?? null,
         location: current.location ?? null,
         meetingLink: current.meetingLink ?? null,
+        responseStatus: null,
         title: current.summary,
       },
       hop.calendarName,
@@ -480,6 +513,7 @@ const getEventsForCalendarsWithDiagnostics = async (
       excludeOutOfOffice: calendarsTable.excludeOutOfOffice,
       excludeTitleKeywords: calendarsTable.excludeTitleKeywords,
       markEventsAsPrivate: calendarsTable.markEventsAsPrivate,
+      showResponseStatus: calendarsTable.showResponseStatus,
       disableEventReminders: calendarsTable.disableEventReminders,
       availability: eventStatesTable.availability,
       conference: eventStatesTable.conference,
@@ -492,6 +526,7 @@ const getEventsForCalendarsWithDiagnostics = async (
       meetingLink: eventStatesTable.meetingLink,
       recurrenceRule: eventStatesTable.recurrenceRule,
       recurrenceId: eventStatesTable.recurrenceId,
+      responseStatus: eventStatesTable.responseStatus,
       sourceEventType: eventStatesTable.sourceEventType,
       sourceEventUid: eventStatesTable.sourceEventUid,
       startTime: eventStatesTable.startTime,
@@ -565,7 +600,7 @@ const getEventsForCalendarsWithDiagnostics = async (
       calendarId: result.calendarId,
       calendarName: result.calendarName,
       calendarUrl: result.calendarUrl,
-      availability: parseAvailability(result.availability),
+      availability: presentation.availability,
       conference: resolveConference(presentation.meetingLink, result.conference),
       description: presentation.description,
       endTime: result.endTime,

@@ -1,0 +1,29 @@
+{
+  "id": "AAMkAGaccepted=",
+  "iCalUId": "040000008200E00074C5B7101A82E008000000ACCEPTED",
+  "subject": "Planning",
+  "body": {
+    "contentType": "text",
+    "content": ""
+  },
+  "start": {
+    "dateTime": "2026-09-10T10:00:00.0000000",
+    "timeZone": "UTC"
+  },
+  "end": {
+    "dateTime": "2026-09-10T11:00:00.0000000",
+    "timeZone": "UTC"
+  },
+  "originalStartTimeZone": "UTC",
+  "originalEndTimeZone": "UTC",
+  "isAllDay": false,
+  "isCancelled": false,
+  "isOrganizer": false,
+  "showAs": "busy",
+  "responseStatus": {
+    "response": "accepted",
+    "time": "0001-01-01T00:00:00Z"
+  },
+  "type": "singleInstance",
+  "categories": []
+}

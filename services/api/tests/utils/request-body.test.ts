@@ -75,6 +75,16 @@ describe("sourcePatchBodySchema", () => {
     expect(result instanceof type.errors).toBe(false);
   });
 
+  it("accepts showResponseStatus as boolean", () => {
+    const result = sourcePatchBodySchema({ showResponseStatus: true });
+    expect(result instanceof type.errors).toBe(false);
+  });
+
+  it("rejects a non-boolean showResponseStatus", () => {
+    const result = sourcePatchBodySchema({ showResponseStatus: "on" });
+    expect(result instanceof type.errors).toBe(true);
+  });
+
   it("accepts disableEventReminders as boolean", () => {
     const result = sourcePatchBodySchema({ disableEventReminders: true });
     expect(result instanceof type.errors).toBe(false);

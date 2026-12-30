@@ -20,6 +20,7 @@ interface StoredSourceEventState {
   meetingLink?: string | null;
   recurrenceId: Date | null;
   recurrenceRule: string | null;
+  responseStatus?: string | null;
   sourceEventId?: string | null;
   sourceEventType?: string | null;
   sourceEventUid: string | null;

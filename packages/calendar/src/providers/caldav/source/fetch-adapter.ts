@@ -1,8 +1,9 @@
 import type { SourceIngestionPlan } from "../../../core/sync/sync-range";
 import type { FetchEventsResult } from "../../../core/sync-engine/ingest";
-import type { CalendarDiscoveryCache } from "../shared/discovery-cache";
+import type { CalendarDiscoveryCache, CalendarUserAddressCache } from "../shared/discovery-cache";
 import type { SafeFetchOptions } from "../../../utils/safe-fetch";
 import { isCalDAVEventInSyncWindow, partitionCalDAVSourceEvents } from "./window";
+import { resolveOwnAddresses } from "./own-addresses";
 import { CalDAVClient } from "../shared/client";
 import { assertUnreadableResourcesIdentified, parseICalCalendarsToRemoteEvents } from "../shared/ics";
 import { measureSyncSegment } from "../../../core/telemetry/segments";
@@ -18,6 +19,7 @@ interface CalDAVSourceFetcherConfig {
   onBeforeRequest?: () => Promise<void> | void;
   onThrottle?: (retryAfterMs: number | null) => Promise<void> | void;
   calendarDiscoveryCache?: CalendarDiscoveryCache;
+  calendarUserAddressCache?: CalendarUserAddressCache;
 }
 
 interface CalDAVSourceFetcher {
@@ -28,6 +30,7 @@ const createCalDAVSourceFetcher = (config: CalDAVSourceFetcherConfig): CalDAVSou
   const client = new CalDAVClient({
     authMethod: config.authMethod,
     calendarDiscoveryCache: config.calendarDiscoveryCache,
+    calendarUserAddressCache: config.calendarUserAddressCache,
     credentials: { password: config.password, username: config.username },
     onBeforeRequest: config.onBeforeRequest,
     onThrottle: config.onThrottle,
@@ -50,24 +53,30 @@ const createCalDAVSourceFetcher = (config: CalDAVSourceFetcherConfig): CalDAVSou
      * An empty body is an unread resource, not an absent one; it must reach the
      * parser to be counted as skipped.
      */
-    const { events, outsideSyncWindowCount, resources, selfAuthoredEventCount } = measureSyncSegment(
+    const resources = measureSyncSegment("work.transform_ms", () => {
+      const parsed = parseICalCalendarsToRemoteEvents(
+        objects.map(({ data }) => data ?? ""),
+        { calendarTimeZone },
+      );
+      /*
+       * Ingestion diffs stored event_states against this fetch, so a missing
+       * event means "absent" here. Unreadable resources are passed on by UID
+       * and held as stored; one that shows no UID fails the whole pull.
+       */
+      assertUnreadableResourcesIdentified(parsed);
+      return parsed;
+    });
+
+    const ownAddresses = await resolveOwnAddresses(
+      client,
+      calendarUrl,
+      resources.events,
+      config.username,
+    );
+
+    const { events, outsideSyncWindowCount, selfAuthoredEventCount } = measureSyncSegment(
       "work.transform_ms",
-      () => {
-        const parsed = parseICalCalendarsToRemoteEvents(
-          objects.map(({ data }) => data ?? ""),
-          { calendarTimeZone },
-        );
-        /*
-         * Ingestion diffs stored event_states against this fetch, so a missing
-         * event means "absent" here. Unreadable resources are passed on by UID
-         * and held as stored; one that shows no UID fails the whole pull.
-         */
-        assertUnreadableResourcesIdentified(parsed);
-        return {
-          resources: parsed,
-          ...partitionCalDAVSourceEvents(parsed.events, syncWindow),
-        };
-      },
+      () => partitionCalDAVSourceEvents(resources.events, syncWindow, ownAddresses),
     );
 
     return {

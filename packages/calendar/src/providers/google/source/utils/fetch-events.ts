@@ -1,4 +1,5 @@
 import { resolveGoogleMeetingLink } from "./meeting-link";
+import { resolveGoogleResponseStatus } from "./response-status";
 import type {
   FetchEventsOptions,
   FetchEventsResult,
@@ -374,6 +375,7 @@ const parseGoogleEventsWithDiagnostics = (
       selfAuthoredCount += 1;
       continue;
     }
+    const responseStatus = resolveGoogleResponseStatus(event);
     result.push({
       availability: resolveGoogleAvailability(event),
       conference: resolveGoogleEventConference(event),
@@ -382,6 +384,7 @@ const parseGoogleEventsWithDiagnostics = (
       isAllDay: isAllDayGoogleEvent(event),
       location: resolveGoogleLocation(event),
       meetingLink: resolveGoogleMeetingLink(event),
+      ...responseStatus && { responseStatus },
       sourceEventType: resolveSourceEventType(event.eventType),
       startTime,
       startTimeZone: event.start?.timeZone ?? event.end?.timeZone,

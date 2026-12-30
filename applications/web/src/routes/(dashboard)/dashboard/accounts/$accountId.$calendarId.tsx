@@ -113,6 +113,20 @@ const SYNC_SETTINGS: SyncSetting[] = [
   { field: "disableEventReminders", label: "Disable Reminders", matchesField: true },
 ];
 
+/* An ICS link names no owner, so none of its events carries the owner's answer. */
+const RESPONSE_STATUS_SETTING: SyncSetting = {
+  field: "showResponseStatus",
+  label: "Show Response Status",
+  matchesField: true,
+};
+
+const resolveSyncSettings = (calendarType: string): SyncSetting[] => {
+  if (calendarType === "ical") {
+    return SYNC_SETTINGS;
+  }
+  return [...SYNC_SETTINGS, RESPONSE_STATUS_SETTING];
+};
+
 const EXCLUSION_SETTINGS: SyncSetting[] = [
   { field: "excludeAllDayEvents", label: "Exclude All Day Events", matchesField: true },
 ];
@@ -644,7 +658,7 @@ function SyncSettingsSection({ calendarId }: { calendarId: string }) {
           <SyncEventNameTemplateItem calendarId={calendarId} locked={locked} />
           <SyncEventNameToggle calendarId={calendarId} locked={locked} />
           <ProviderSyncSettings calendarId={calendarId} calendarType={calendarType} locked={locked} />
-          {SYNC_SETTINGS.map((setting) => (
+          {resolveSyncSettings(calendarType).map((setting) => (
             <ExcludeFieldToggle
               key={setting.field}
               calendarId={calendarId}

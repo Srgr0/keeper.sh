@@ -1,4 +1,5 @@
 import type { IcsDuration, IcsExceptionDates, IcsRecurrenceRule } from "ts-ics";
+import type { AttendeeResponse } from "./attendee-responses";
 
 type EventAvailability = "busy" | "free" | "oof" | "workingElsewhere";
 
@@ -18,6 +19,11 @@ interface EventTimeSlot {
   description?: string;
   location?: string;
   meetingLink?: string;
+  /**
+   * Every ATTENDEE's answer. Which one is the owner's takes the account's own
+   * addresses, so only a reader that knows them turns this into a response status.
+   */
+  attendeeResponses?: AttendeeResponse[];
 }
 
 type StoredEventTimeSlot = EventTimeSlot & {

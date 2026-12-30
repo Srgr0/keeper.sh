@@ -44,6 +44,17 @@ describe("source event diff", () => {
     expect(buildSourceEventsToAdd([stored], [removed])).toEqual([removed]);
   });
 
+  it("updates a stored event when the owner answers its invitation", () => {
+    const stored = createExistingEvent({ responseStatus: "needsAction" });
+    const accepted = createIncomingEvent({ responseStatus: "accepted" });
+    const noLongerInvited = createIncomingEvent({});
+
+    expect(buildSourceEventsToAdd([stored], [createIncomingEvent({ responseStatus: "needsAction" })]))
+      .toEqual([]);
+    expect(buildSourceEventsToAdd([stored], [accepted])).toEqual([accepted]);
+    expect(buildSourceEventsToAdd([stored], [noLongerInvited])).toEqual([noLongerInvited]);
+  });
+
   it("does not update when recurrence set fields arrive in a different order", () => {
     const existing = createExistingEvent({
       exceptionDates: [

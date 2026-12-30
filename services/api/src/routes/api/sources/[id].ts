@@ -59,6 +59,7 @@ const getSourceCalendar: AuthenticatedRouteCallback = async ({ params, userId })
       ingestFailureCount: sql<number>`coalesce(${sourceIngestScheduleTable.failureCount}, 0)`,
       ingestLastFailureAt: sourceIngestScheduleTable.lastFailureAt,
       markEventsAsPrivate: calendarsTable.markEventsAsPrivate,
+      showResponseStatus: calendarsTable.showResponseStatus,
       disableEventReminders: calendarsTable.disableEventReminders,
       providerMissingSince: calendarsTable.providerMissingSince,
       createdAt: calendarsTable.createdAt,

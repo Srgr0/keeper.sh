@@ -59,6 +59,7 @@ const OVERRIDE_COLUMNS = {
   excludeOutOfOffice: sourceDestinationMappingsTable.excludeOutOfOffice,
   excludeTitleKeywords: sourceDestinationMappingsTable.excludeTitleKeywords,
   markEventsAsPrivate: sourceDestinationMappingsTable.markEventsAsPrivate,
+  showResponseStatus: sourceDestinationMappingsTable.showResponseStatus,
 } as const;
 
 const SOURCE_RULE_COLUMNS = {
@@ -74,6 +75,7 @@ const SOURCE_RULE_COLUMNS = {
   excludeOutOfOffice: calendarsTable.excludeOutOfOffice,
   excludeTitleKeywords: calendarsTable.excludeTitleKeywords,
   markEventsAsPrivate: calendarsTable.markEventsAsPrivate,
+  showResponseStatus: calendarsTable.showResponseStatus,
 } as const;
 
 const ownedMappingCondition = (

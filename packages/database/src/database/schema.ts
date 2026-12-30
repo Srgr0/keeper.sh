@@ -134,6 +134,7 @@ const calendarsTable = pgTable(
     treatFullDayTimedEventsAsAllDay: boolean().notNull().default(false),
     customEventName: text().notNull().default("{{calendar_name}}"),
     markEventsAsPrivate: boolean().notNull().default(false),
+    showResponseStatus: boolean().notNull().default(false),
     disableEventReminders: boolean().notNull().default(false),
     disabled: boolean().notNull().default(false),
     failureCount: integer().notNull().default(0),
@@ -329,6 +330,7 @@ const eventStatesTable = pgTable(
     exceptionDates: text(),
     recurrenceId: timestamp({ withTimezone: true }),
     isAllDay: boolean(),
+    responseStatus: text(),
     sourceEventId: text(),
     sourceEventType: text(),
     sourceEventUid: text(),
@@ -491,6 +493,7 @@ const sourceDestinationMappingsTable = pgTable(
     id: uuid().notNull().primaryKey().defaultRandom(),
     includeUpstreamSources: boolean().notNull().default(false),
     markEventsAsPrivate: boolean(),
+    showResponseStatus: boolean(),
     sourceCalendarId: uuid()
       .notNull()
       .references(() => calendarsTable.id, { onDelete: "cascade" }),

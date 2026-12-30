@@ -55,6 +55,7 @@ const BOOLEAN_OVERRIDE_FIELDS = [
   "excludeFocusTime",
   "excludeOutOfOffice",
   "markEventsAsPrivate",
+  "showResponseStatus",
 ] as const;
 
 const resolveMappingIds = (params: Record<string, string>): MappingIds | null => {

@@ -78,11 +78,66 @@ const invalidateCalendarDiscoveryCache = async (
   await redis.del(buildDiscoveryCacheKey(accountId));
 };
 
+const buildCalendarUserAddressCacheKey = (accountId: string): string =>
+  `caldav:calendar-user-addresses:${accountId}`;
+
+interface CalendarUserAddressCache {
+  read: () => Promise<string[] | null>;
+  write: (addresses: string[]) => Promise<void>;
+}
+
+const parseCachedCalendarUserAddresses = (payload: string | null): string[] | null => {
+  if (payload === null) {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(payload);
+    if (!Array.isArray(parsed) || !parsed.every((entry) => typeof entry === "string")) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
+/*
+ * An account's addresses change about as often as its calendars do, so they are
+ * kept as long. An empty list is kept too: a server that lists none is asked again
+ * only when the entry expires.
+ */
+const createCalendarUserAddressCache = (
+  redis: DiscoveryCacheRedis,
+  accountId: string,
+): CalendarUserAddressCache => {
+  const key = buildCalendarUserAddressCacheKey(accountId);
+  return {
+    read: async () => {
+      try {
+        return parseCachedCalendarUserAddresses(await redis.get(key));
+      } catch {
+        return null;
+      }
+    },
+    write: async (addresses) => {
+      await redis
+        .setex(key, CALDAV_DISCOVERY_TTL_SECONDS, JSON.stringify(addresses))
+        .catch(() => null);
+    },
+  };
+};
+
 export {
   buildDiscoveryCacheKey,
   CALDAV_DISCOVERY_TTL_SECONDS,
   createCalendarDiscoveryCache,
+  createCalendarUserAddressCache,
   invalidateCalendarDiscoveryCache,
   parseCachedCalendars,
 };
-export type { CalendarDiscoveryCache, DiscoveryCacheDeleter, DiscoveryCacheRedis };
+export type {
+  CalendarDiscoveryCache,
+  CalendarUserAddressCache,
+  DiscoveryCacheDeleter,
+  DiscoveryCacheRedis,
+};

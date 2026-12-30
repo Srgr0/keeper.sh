@@ -35,6 +35,7 @@ const sourcePatchBodySchema = type({
   "syncHistoricRange?": syncRangeSchema,
   "syncFutureRange?": syncRangeSchema,
   "markEventsAsPrivate?": "boolean",
+  "showResponseStatus?": "boolean",
   "disableEventReminders?": "boolean",
   "+": "reject",
 });

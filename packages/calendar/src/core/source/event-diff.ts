@@ -88,6 +88,7 @@ interface SourceEventIdentityInput {
   recurrenceRule?: IcsRecurrenceRule | null;
   startTimeZone?: string | null;
   conference?: EventConference;
+  responseStatus?: string | null;
 }
 
 const buildSourceEventIdentityKey = (
@@ -113,6 +114,7 @@ const buildSourceEventIdentityKey = (
     serializeStructuredIdentityValue(input.exceptionDates),
     input.recurrenceId?.toISOString() ?? "",
     ...conferenceIdentityValues(input.conference),
+    input.responseStatus ?? "",
   ]);
 
 const deduplicateIncomingEvents = (incomingEvents: SourceEvent[]): SourceEvent[] => {
@@ -156,6 +158,7 @@ const buildExistingEventIdentitySet = (
           recurrenceId: existingEvent.recurrenceId,
           recurrenceDuration: existingEvent.recurrenceDuration,
           recurrenceRule: existingEvent.recurrenceRule,
+          responseStatus: existingEvent.responseStatus,
           sourceEventInstanceKey: resolveExistingSourceEventInstanceKey(existingEvent),
           sourceEventType: existingEvent.sourceEventType,
           sourceEventId: existingEvent.sourceEventId,
@@ -198,6 +201,7 @@ const buildSourceEventsToAdd = (
             recurrenceId: incomingEvent.recurrenceId,
             recurrenceDuration: incomingEvent.recurrenceDuration,
             recurrenceRule: incomingEvent.recurrenceRule,
+            responseStatus: incomingEvent.responseStatus,
             sourceEventInstanceKey: buildSourceEventInstanceKey(incomingEvent),
             sourceEventType: incomingEvent.sourceEventType,
             sourceEventId: incomingEvent.sourceEventId,

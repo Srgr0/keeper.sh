@@ -26,6 +26,7 @@ export const excludeTitleKeywordsAtom = selectAtom(calendarDetailAtom, (detail) 
 export const treatFullDayTimedEventsAsAllDayAtom = selectAtom(calendarDetailAtom, (detail) => detail?.treatFullDayTimedEventsAsAllDay ?? false);
 export const calendarMissingSinceAtom = selectAtom(calendarDetailAtom, (detail) => detail?.providerMissingSince ?? detail?.unavailableSince ?? null);
 export const markEventsAsPrivateAtom = selectAtom(calendarDetailAtom, (detail) => detail?.markEventsAsPrivate ?? false);
+export const showResponseStatusAtom = selectAtom(calendarDetailAtom, (detail) => detail?.showResponseStatus ?? false);
 export const disableEventRemindersAtom = selectAtom(calendarDetailAtom, (detail) => detail?.disableEventReminders ?? false);
 export type ExcludeField = keyof Pick<
   CalendarDetail,
@@ -37,6 +38,7 @@ export type ExcludeField = keyof Pick<
   | "excludeFocusTime"
   | "excludeOutOfOffice"
   | "markEventsAsPrivate"
+  | "showResponseStatus"
   | "disableEventReminders"
 >;
 
@@ -49,5 +51,6 @@ export const excludeFieldAtoms = {
   excludeFocusTime: excludeFocusTimeAtom,
   excludeOutOfOffice: excludeOutOfOfficeAtom,
   markEventsAsPrivate: markEventsAsPrivateAtom,
+  showResponseStatus: showResponseStatusAtom,
   disableEventReminders: disableEventRemindersAtom,
 } as const;

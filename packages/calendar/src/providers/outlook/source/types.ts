@@ -1,4 +1,5 @@
 import type { RedisRateLimiter } from "../../../core/utils/redis-rate-limiter";
+import type { ResponseStatus } from "../../../core/events/response-status";
 
 interface OutlookCalendarListEntry {
   id: string;
@@ -37,6 +38,7 @@ interface OutlookCalendarEvent {
   location?: { displayName?: string };
   onlineMeeting?: { joinUrl?: string | null } | null;
   onlineMeetingUrl?: string | null;
+  responseStatus?: { response?: string } | null;
   showAs?: string;
   start?: OutlookEventDateTime;
   end?: OutlookEventDateTime;
@@ -89,6 +91,7 @@ interface EventTimeSlot {
   description?: string;
   location?: string;
   meetingLink?: string;
+  responseStatus?: ResponseStatus;
 }
 
 export type {

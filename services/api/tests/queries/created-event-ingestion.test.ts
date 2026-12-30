@@ -53,6 +53,7 @@ create table event_states (
   "meetingLink" text,
   "recurrenceId" timestamptz,
   "recurrenceRule" text,
+  "responseStatus" text,
   "sourceEventId" text,
   "sourceEventType" text,
   "sourceEventUid" text,

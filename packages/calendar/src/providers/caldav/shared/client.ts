@@ -14,6 +14,7 @@ import { createDigestAwareFetch } from "./digest-fetch";
 import { runInRequestScope } from "./response-status-scope";
 import { findCalendarByStoredUrl } from "./calendar-identity";
 import { discoverCalendarCollections, supportsEvents } from "./calendar-discovery";
+import { readCalendarUserAddresses } from "./calendar-user-addresses";
 import { resolveCollectionTimeZone } from "./collection-timezone";
 import { CURRENT_USER_PRIVILEGE_SET_PROP, readCurrentUserPrivileges } from "./privileges";
 import { isCalDAVPrivilegeSetWritable } from "../../../core/source/calendar-capabilities";
@@ -369,6 +370,26 @@ class CalDAVClient {
       ...calendar.timeZone && { timeZone: calendar.timeZone },
       url: calendar.url,
     };
+  }
+
+  /*
+   * Two small PROPFINDs, asked only by a reader that met an invitation and kept for
+   * as long as the calendar list. A transport failure is raised like any other read.
+   */
+  async fetchCalendarUserAddresses(calendarUrl: string): Promise<string[]> {
+    const cached = await this.config.calendarUserAddressCache?.read();
+    if (cached) {
+      return cached;
+    }
+
+    const client = await this.getClient();
+    const addresses = await readCalendarUserAddresses(
+      (request) => measureProviderRequest(() => client.propfind(request)),
+      calendarUrl,
+    );
+
+    await this.config.calendarUserAddressCache?.write(addresses);
+    return addresses;
   }
 
   async resolveCalendarUrl(storedUrl: string): Promise<string> {
